@@ -1,390 +1,1091 @@
-
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <title>Diary + Bot + Notes App</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <meta charset="utf-8"/>
+  <title>Chronicle · Diary + Notes + Bot</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet"/>
   <style>
-    :root{
-      --bg:#0b1020; --panel:#121a35; --panel2:#0f1530; --text:#eaf0ff; --muted:#aab4d6;
-      --border:#1f2a4f; --accent:#5b8cff; --accent2:#74d680; --warn:#ffcc66; --danger:#ff6b6b;
-      --header-height:60px;
-    }
-    [data-theme="light"]{
-      --bg:#f5f7ff; --panel:#ffffff; --panel2:#f3f6ff; --text:#0c1533; --muted:#4a5577;
-      --border:#d8def0; --accent:#375dfb; --accent2:#2fbf71; --warn:#f6b84e; --danger:#ef4b4b;
-    }
-    *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-    
-    body{
-      margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; 
-      background:var(--bg); color:var(--text); 
-      height:100dvh; width:100vw; overflow:hidden; 
-      display:flex; flex-direction:column;
-      -webkit-font-smoothing:antialiased;
-    }
-    
-    /* --- HEADER --- */
-    header{
-      height:var(--header-height); flex-shrink:0; display:flex; align-items:center; gap:12px; padding:0 16px;
-      background:var(--panel); border-bottom:1px solid var(--border); z-index:50;
-      padding-top: env(safe-area-inset-top);
-      justify-content: flex-start;
-    }
-    .app-title {
-        font-size: 20px; font-weight: 800; color: var(--text); flex-grow: 1;
-    }
-    
-    .icon-btn{
-      background:transparent; border:none; color:var(--text); font-size:24px; cursor:pointer; 
-      padding:8px; display:flex; align-items:center; justify-content:center;
+    :root {
+      --bg: #0a0a0f;
+      --bg2: #0f0f17;
+      --panel: #13131e;
+      --panel2: #1a1a2e;
+      --glass: rgba(255,255,255,0.03);
+      --glass2: rgba(255,255,255,0.06);
+      --text: #f0ece4;
+      --text2: #c8c2b4;
+      --muted: #7a7468;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --gold: #c9a96e;
+      --gold2: #e8c87a;
+      --gold-glow: rgba(201,169,110,0.15);
+      --rose: #c97070;
+      --teal: #70b8c9;
+      --green: #70c990;
+      --danger: #c96070;
+      --danger-glow: rgba(201,96,112,0.2);
+      --header-h: 64px;
+      --sidebar-w: 300px;
+      --radius: 16px;
+      --radius-sm: 10px;
     }
 
-    /* --- SIDEBAR DRAWER --- */
-    .sidebar-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 140;
-      opacity: 0; pointer-events: none; transition: opacity 0.3s;
-      backdrop-filter: blur(2px);
-    }
-    .sidebar-overlay.open { opacity: 1; pointer-events: auto; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
 
-    aside.sidebar {
+    body {
+      font-family: 'Crimson Pro', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---- AMBIENT BACKGROUND ---- */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(201,169,110,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 90%, rgba(112,184,201,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 50% 50%, rgba(201,112,96,0.025) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Noise texture overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* ---- SIDEBAR OVERLAY ---- */
+    .sb-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 140;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    .sb-overlay.open { opacity: 1; pointer-events: auto; }
+
+    /* ---- SIDEBAR ---- */
+    aside {
       position: fixed; top: 0; left: 0; bottom: 0;
-      width: 280px; max-width: 80%;
-      background: var(--panel); border-right: 1px solid var(--border);
+      width: var(--sidebar-w); max-width: 85%;
+      background: var(--panel);
+      border-right: 1px solid var(--border2);
       z-index: 150;
       transform: translateX(-100%);
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      padding-top: calc(var(--header-height) + env(safe-area-inset-top));
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+      padding-top: calc(var(--header-h) + env(safe-area-inset-top));
       display: flex; flex-direction: column;
+      overflow: hidden;
     }
-    aside.sidebar.open { transform: translateX(0); }
+    aside::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(201,169,110,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    aside.open { transform: translateX(0); }
 
-    .sidebar-header {
-      padding: 20px;
-      font-size: 20px; font-weight: 800; color: var(--accent);
+    .sb-brand {
+      padding: 28px 24px 20px;
       border-bottom: 1px solid var(--border);
+    }
+    .sb-brand .title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 26px; font-weight: 900; font-style: italic;
+      color: var(--gold2);
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+    .sb-brand .subtitle {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted);
+      letter-spacing: 2px; text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .sb-close {
+      position: absolute; top: calc(var(--header-h) + 16px); right: 16px;
+      background: var(--glass2); border: 1px solid var(--border); color: var(--muted);
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sb-close:hover { color: var(--text); background: var(--glass2); border-color: var(--gold); }
+
+    .sb-nav { padding: 16px 12px; flex: 1; overflow-y: auto; }
+    .sb-nav-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase;
+      color: var(--muted); padding: 8px 12px 6px;
+    }
+
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+      background: transparent; border: none; color: var(--text2);
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 17px; font-weight: 400;
+      text-align: left; cursor: pointer; border-radius: var(--radius-sm);
+      margin-bottom: 2px;
+      transition: all 0.2s;
+      position: relative; overflow: hidden;
+    }
+    .nav-btn::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--gold); border-radius: 0 3px 3px 0;
+      transform: scaleY(0); transition: transform 0.2s;
+    }
+    .nav-btn:hover { background: var(--glass2); color: var(--text); }
+    .nav-btn.active { background: var(--gold-glow); color: var(--gold2); }
+    .nav-btn.active::before { transform: scaleY(1); }
+    .nav-btn .nav-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--glass2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .nav-btn.active .nav-icon { background: var(--gold-glow); border-color: rgba(201,169,110,0.3); }
+    .nav-btn .nav-count {
+      margin-left: auto;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      background: var(--glass2); padding: 2px 8px; border-radius: 20px;
+    }
+    .nav-btn.active .nav-count { color: var(--gold); }
+
+    .sb-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+    }
+    .sb-footer .version {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted);
+      letter-spacing: 1px;
+    }
+    .theme-toggle {
       display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .theme-toggle span {
+      font-size: 13px; color: var(--muted);
+      font-family: 'DM Mono', monospace; letter-spacing: 0.5px;
+    }
+    .toggle-pill {
+      width: 44px; height: 24px; border-radius: 12px;
+      background: var(--glass2); border: 1px solid var(--border);
+      cursor: pointer; position: relative; transition: all 0.3s;
+    }
+    .toggle-pill::after {
+      content: ''; position: absolute;
+      top: 3px; left: 3px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--muted); transition: all 0.3s;
+    }
+    .toggle-pill.on { background: var(--gold-glow); border-color: rgba(201,169,110,0.4); }
+    .toggle-pill.on::after { transform: translateX(20px); background: var(--gold); }
+
+    /* ---- HEADER ---- */
+    header {
+      height: var(--header-h); flex-shrink: 0;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 16px;
+      padding-top: env(safe-area-inset-top);
+      background: rgba(10,10,15,0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      z-index: 50; position: relative;
+    }
+    .menu-btn {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--glass2); border: 1px solid var(--border);
+      color: var(--text2); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .menu-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .menu-btn svg { width: 18px; height: 18px; }
+
+    .header-title {
+      flex: 1;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 22px; font-weight: 700; font-style: italic;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+    .header-title span { color: var(--gold); }
+
+    .header-date {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      letter-spacing: 0.5px;
+      text-align: right;
     }
 
-    .sidebar-nav { padding: 10px; overflow-y: auto; flex: 1; }
-    
-    .nav-row {
-      display: flex; align-items: center; gap: 15px;
-      width: 100%; padding: 16px;
-      background: transparent; border: none;
-      color: var(--muted); font-size: 16px; font-weight: 600;
-      text-align: left; cursor: pointer;
-      border-radius: 8px; margin-bottom: 4px;
-      transition: background 0.2s;
+    /* ---- SEARCH BAR ---- */
+    .search-bar {
+      padding: 10px 16px;
+      background: rgba(10,10,15,0.6);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: relative; z-index: 40;
     }
-    .nav-row:hover { background: var(--panel2); color: var(--text); }
-    .nav-row.active { background: rgba(91,140,255,0.1); color: var(--accent); border-left: 4px solid var(--accent); }
-    .nav-row span { font-size: 22px; width: 30px; text-align: center; }
+    .search-inner {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--glass2); border: 1px solid var(--border);
+      border-radius: 50px; padding: 8px 14px;
+      transition: border-color 0.2s;
+    }
+    .search-inner:focus-within { border-color: var(--gold); }
+    .search-inner input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text); font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 15px;
+    }
+    .search-inner input::placeholder { color: var(--muted); }
+    .search-inner svg { color: var(--muted); width: 15px; height: 15px; flex-shrink: 0; }
 
-    /* --- MAIN CONTENT --- */
-    main{
-      flex:1; overflow-y:auto; padding:16px; 
-      padding-bottom: 100px;
+    /* ---- MAIN CONTENT ---- */
+    main {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       position: relative; z-index: 10;
+      scroll-behavior: smooth;
     }
-    .container{max-width:800px; margin:0 auto}
-
-    /* --- FAB --- */
-    .fab{
-      position:fixed; 
-      bottom: calc(20px + env(safe-area-inset-bottom)); 
-      right:20px;
-      width:60px; height:60px; border-radius:50%; background:var(--accent); color:#fff;
-      display:flex; align-items:center; justify-content:center; font-size:32px; 
-      box-shadow:0 4px 15px rgba(0,0,0,.4); cursor:pointer; z-index:90; border:none;
-    }
-    .fab:active{transform:scale(0.95)}
-
-    /* --- COMMON UI --- */
-    .hidden{display:none !important}
-    .inline{display:flex; gap:10px; align-items:center}
-    .grow{flex:1}
-    .muted{color:var(--muted); font-size:13px}
-    
-    .btn{padding:10px 16px; border-radius:10px; border:none; font-weight:600; cursor:pointer; font-size:14px; font-family:inherit}
-    .btn.primary{background:var(--accent); color:#fff}
-    .btn.secondary{background:var(--panel); border:1px solid var(--border); color:var(--text)}
-    .btn.danger{background:var(--danger); color:#fff}
-    .btn.sm{padding:6px 12px; font-size:12px}
-    .btn.icon{padding:8px; border-radius:50%}
-    .btn:active{transform:scale(0.97)}
-
-    input, textarea, select{
-      font-family:inherit;font-size:14px;
-    }
-    input[type="text"],input[type="tel"],input[type="date"],input[type="time"],textarea,select{
-      width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);
-      background:var(--bg);color:var(--text);outline:none;margin-bottom:12px;
-    }
-    input:focus,textarea:focus,select:focus{border-color:var(--accent)}
-
-    label{font-size:12px; color:var(--muted); font-weight:700; text-transform:uppercase; margin-bottom:6px; display:block}
-
-    /* Rows */
-    .row{display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); align-items:flex-start}
-    .row:last-child{border-bottom:none}
-    
-    /* History */
-    .hist-group-header{
-      padding:12px; background:var(--panel); border-radius:10px; font-weight:700; font-size:14px;
-      display:flex; justify-content:space-between; align-items:center; cursor:pointer; margin-bottom:8px;
-    }
-    .hist-content{display:none; padding-left:8px; margin-bottom:12px}
-    .expanded .hist-content{display:block}
-    
-    /* Modals */
-    .backdrop{
-      position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(3px); z-index:200;
-      display:none; align-items:center; justify-content:center; padding:16px;
-    }
-    .modal{
-      width:92%; max-width:500px; max-height:85dvh; background:var(--panel); border-radius:18px; 
-      padding:0; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.5);
-      border: 1px solid var(--border); display:flex; flex-direction:column;
-    }
-    .modal-head{padding:16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
-    .modal-body{padding:16px;overflow-y:auto}
-    .modal-foot{
-      padding:12px 16px;
-      border-top:1px solid var(--border);
-      display:flex;justify-content:space-between;align-items:center;
-      background:rgba(0,0,0,0.15);
-      padding-bottom: calc(12px + env(safe-area-inset-bottom));
-      gap:8px;
-      flex-wrap:wrap;
+    .view { display: none; }
+    .view.active { display: block; animation: fadeSlideIn 0.3s ease; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    /* --- LARGE MODAL SIZE INCREASE --- */
-    #modalDiary .modal,
-    #modalBot .modal,
-    #modalNote .modal {
-      width: 95%; 
-      max-width: 600px;
-      height: 90dvh;
-      max-height: 90dvh;
-      display: flex;
+    .container { max-width: 720px; margin: 0 auto; padding: 20px 16px 120px; }
+
+    /* ---- VIEW HEADERS ---- */
+    .view-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .view-head-left .view-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 32px; font-weight: 900; font-style: italic;
+      color: var(--text); line-height: 1;
+      letter-spacing: -0.5px;
+    }
+    .view-head-left .view-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); margin-top: 4px;
     }
 
-    /* Toaster */
-    #toaster{
-      position:fixed;bottom:120px;left:50%;transform:translateX(-50%);
-      z-index:300;display:flex;flex-direction:column;gap:10px;width:90%;max-width:400px;
-      pointer-events:none;
+    /* ---- FAB ---- */
+    .fab {
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      right: 20px;
+      width: 58px; height: 58px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), #b88a50);
+      color: #1a1200; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 300;
+      box-shadow: 0 4px 20px rgba(201,169,110,0.35), 0 0 0 0 rgba(201,169,110,0.2);
+      z-index: 90;
+      transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+      animation: fabPulse 3s ease-in-out infinite;
     }
-    #toaster .toast-card{
-      pointer-events:auto;
-      background:var(--panel2);color:#fff;padding:12px 20px;
-      border-radius:50px;text-align:center;box-shadow:0 5px 15px rgba(0,0,0,0.3);
-      border:1px solid var(--accent);font-weight:600;
+    @keyframes fabPulse {
+      0%,100% { box-shadow: 0 4px 20px rgba(201,169,110,0.35), 0 0 0 0 rgba(201,169,110,0.2); }
+      50% { box-shadow: 0 4px 24px rgba(201,169,110,0.45), 0 0 0 8px rgba(201,169,110,0.0); }
+    }
+    .fab:active { transform: scale(0.9); }
+    .fab:hover { transform: scale(1.08); }
+
+    /* ---- BUTTONS ---- */
+    .btn {
+      padding: 10px 18px; border-radius: var(--radius-sm); border: none;
+      font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.5px;
+      cursor: pointer; font-weight: 500; transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--gold), #b88a50);
+      color: #1a1200;
+      box-shadow: 0 2px 12px rgba(201,169,110,0.2);
+    }
+    .btn.primary:hover { box-shadow: 0 4px 20px rgba(201,169,110,0.35); }
+    .btn.secondary {
+      background: var(--glass2); border: 1px solid var(--border);
+      color: var(--text2);
+    }
+    .btn.secondary:hover { border-color: var(--border2); color: var(--text); }
+    .btn.danger { background: var(--danger-glow); border: 1px solid rgba(201,96,112,0.3); color: var(--rose); }
+    .btn.danger:hover { background: rgba(201,96,112,0.2); }
+    .btn.sm { padding: 7px 12px; font-size: 11px; }
+    .btn.xs { padding: 5px 10px; font-size: 10px; border-radius: 6px; }
+    .btn.ghost { background: transparent; border: none; color: var(--muted); padding: 6px; }
+    .btn.ghost:hover { color: var(--text); }
+
+    /* ---- FORM ELEMENTS ---- */
+    label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); display: block; margin-bottom: 8px;
+    }
+    input[type="text"], input[type="date"], input[type="time"], textarea, select {
+      width: 100%; padding: 12px 14px;
+      background: var(--glass2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text); font-family: 'Crimson Pro', Georgia, serif; font-size: 16px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201,169,110,0.08);
+    }
+    textarea { resize: none; line-height: 1.6; }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+
+    .form-row { margin-bottom: 16px; }
+    .form-group { display: flex; gap: 12px; }
+    .form-group > * { flex: 1; }
+
+    /* ---- MODALS ---- */
+    .backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 200; display: none;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      width: 95%; max-width: 560px;
+      background: var(--panel); border: 1px solid var(--border2);
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03);
+      display: flex; flex-direction: column;
+      max-height: 92dvh;
+      animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.92) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-head {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(201,169,110,0.04) 0%, transparent 100%);
+    }
+    .modal-head h3 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 22px; font-weight: 700; font-style: italic;
+      color: var(--text); letter-spacing: -0.3px;
+    }
+    .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+    .modal-foot {
+      padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(0,0,0,0.2);
+      flex-wrap: wrap;
     }
 
-    /* --- Diary/Notes specific styles --- */
-    .small{font-size:12px}
-    .wrap{flex-wrap:wrap}
-    
-    .date-header{
-      position:sticky; top:72px; z-index:15;
-      background:var(--bg); padding:8px 0; font-size:13px; font-weight:700; color:var(--muted);
-      border-bottom:1px solid var(--border); margin:16px 0 8px 0; display:flex; align-items:center; gap:8px;
+    /* ---- DIARY ENTRIES ---- */
+    .date-group { margin-bottom: 28px; }
+    .date-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 12px;
     }
-    .date-header::after{content:'';flex:1;height:1px;background:var(--border)}
-    
-    .entry{
-      position:relative; padding:14px; border-radius:8px; border:1px solid var(--border);
-      background:rgba(30,41,59,0.5); margin-bottom:10px; cursor:pointer; transition:all .2s;
+    .date-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .diary-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px; margin-bottom: 10px;
+      cursor: pointer; transition: all 0.25s;
+      position: relative; overflow: hidden;
     }
-    .entry:hover{background:var(--panel2);border-color:var(--accent)}
-    .entry-body{
-      font-size:14px;color:#cbd5e1;margin-top:6px;line-height:1.5;
-      overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+    .diary-card::before {
+      content: ''; position: absolute;
+      left: 0; top: 0; bottom: 0; width: 3px;
+      background: linear-gradient(180deg, var(--gold), transparent);
+      border-radius: 3px; opacity: 0;
+      transition: opacity 0.25s;
     }
-    .note-entry{
-      padding:12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;
-      background:var(--panel2);
+    .diary-card:hover { background: var(--glass2); border-color: var(--border2); transform: translateX(4px); }
+    .diary-card:hover::before { opacity: 1; }
+    .diary-card-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      margin-bottom: 8px;
+    }
+    .diary-card-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 17px; font-weight: 700; color: var(--text);
+      line-height: 1.3; flex: 1;
+    }
+    .diary-card-time {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted);
+      flex-shrink: 0; margin-top: 3px;
+    }
+    .diary-card-body {
+      font-size: 15px; color: var(--text2); line-height: 1.6;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .diary-card-tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 20px;
+      background: var(--glass2); border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tag.mood-happy { border-color: rgba(112,201,144,0.3); color: var(--green); background: rgba(112,201,144,0.07); }
+    .tag.mood-sad { border-color: rgba(112,184,201,0.3); color: var(--teal); background: rgba(112,184,201,0.07); }
+    .tag.mood-angry { border-color: rgba(201,112,96,0.3); color: var(--rose); background: rgba(201,112,96,0.07); }
+    .tag.mood-neutral { border-color: var(--border); color: var(--muted); }
+
+    /* ---- WORD COUNT ---- */
+    .word-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted); text-align: right; margin-top: 4px;
+    }
+
+    /* ---- MOOD SELECTOR ---- */
+    .mood-row {
+      display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .mood-btn {
+      padding: 8px 14px; border-radius: 50px;
+      background: var(--glass2); border: 1px solid var(--border);
+      color: var(--muted); font-family: 'DM Mono', monospace; font-size: 11px;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .mood-btn:hover { border-color: var(--border2); color: var(--text); }
+    .mood-btn.selected { background: var(--gold-glow); border-color: rgba(201,169,110,0.4); color: var(--gold2); }
+
+    /* ---- NOTES ---- */
+    .note-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px; margin-bottom: 10px;
+      cursor: pointer; transition: all 0.25s;
+      position: relative;
+    }
+    .note-card:hover { background: var(--glass2); border-color: var(--border2); }
+    .note-card-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted); margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .note-card-body {
+      font-size: 16px; color: var(--text2); line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .note-card-pin {
+      position: absolute; top: 12px; right: 12px;
+      color: var(--gold); font-size: 14px; opacity: 0.7;
+    }
+
+    /* ---- NOTE COLOR DOT ---- */
+    .note-color {
+      width: 10px; height: 10px; border-radius: 50%;
+      display: inline-block; flex-shrink: 0;
+    }
+    .color-row { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+    .color-dot {
+      width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+      border: 2px solid transparent; transition: transform 0.2s;
+    }
+    .color-dot:hover { transform: scale(1.2); }
+    .color-dot.sel { border-color: white; transform: scale(1.15); }
+    .color-dot.c1 { background: #c9a96e; }
+    .color-dot.c2 { background: #70b8c9; }
+    .color-dot.c3 { background: #70c990; }
+    .color-dot.c4 { background: #c96070; }
+    .color-dot.c5 { background: #a070c9; }
+    .color-dot.c6 { background: #c9b070; }
+
+    /* ---- BOT / TIMELINE ---- */
+    .timeline-group { margin-bottom: 20px; }
+    .timeline-group-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--glass2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); cursor: pointer; margin-bottom: 0;
+      transition: all 0.2s;
+    }
+    .timeline-group-head:hover { border-color: var(--border2); }
+    .timeline-group-head .tg-left {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .timeline-group-head .tg-date {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px; color: var(--gold2); font-weight: 500;
+    }
+    .timeline-group-head .tg-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted);
+      background: var(--glass2); padding: 2px 8px; border-radius: 20px;
+    }
+    .timeline-group-head .tg-chevron {
+      color: var(--muted); font-size: 14px; transition: transform 0.25s;
+    }
+    .timeline-group.expanded .tg-chevron { transform: rotate(180deg); }
+    .timeline-items {
+      display: none;
+      border: 1px solid var(--border); border-top: none;
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      overflow: hidden;
+    }
+    .timeline-group.expanded .timeline-items { display: block; }
+    .timeline-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .timeline-item:last-child { border-bottom: none; }
+    .timeline-item:hover { background: var(--glass); }
+    .tl-time {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px; color: var(--gold); font-weight: 500;
+      min-width: 52px; flex-shrink: 0;
+    }
+    .tl-msg { flex: 1; font-size: 15px; color: var(--text2); }
+    .tl-actions { display: flex; gap: 6px; }
+
+    /* ---- BOT QUICK TIMES ---- */
+    .quick-times {
+      display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 16px;
+    }
+    .quick-time {
+      padding: 8px 0; border-radius: 8px;
+      background: var(--glass2); border: 1px solid var(--border);
+      color: var(--text2); font-family: 'DM Mono', monospace; font-size: 11px;
+      cursor: pointer; text-align: center; transition: all 0.2s;
+    }
+    .quick-time:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* ---- BOT OUTPUT ---- */
+    .bot-output { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .bot-cmd-row {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .bot-cmd-row .cmd-text {
+      flex: 1; font-family: 'DM Mono', monospace;
+      font-size: 12px; color: var(--teal); word-break: break-all;
+    }
+
+    /* ---- STATS STRIP ---- */
+    .stats-strip {
+      display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .stat-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--glass2); border: 1px solid var(--border);
+      border-radius: 50px; padding: 8px 14px;
+    }
+    .stat-pill .s-num {
+      font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; color: var(--gold2);
+    }
+    .stat-pill .s-label {
+      font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+    }
+
+    /* ---- EMPTY STATES ---- */
+    .empty-state {
+      text-align: center; padding: 60px 20px;
+    }
+    .empty-state .es-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+    .empty-state .es-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 22px; font-style: italic; color: var(--text2); margin-bottom: 8px;
+    }
+    .empty-state .es-sub {
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    /* ---- TOASTER ---- */
+    #toaster {
+      position: fixed; bottom: calc(100px + env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      z-index: 400; display: flex; flex-direction: column; gap: 8px;
+      width: 90%; max-width: 380px; pointer-events: none;
+    }
+    .toast {
+      background: var(--panel2); border: 1px solid var(--border2);
+      border-radius: 50px; padding: 12px 20px;
+      font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.3px;
+      color: var(--text); text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+      pointer-events: auto;
+    }
+    .toast.success { border-color: rgba(112,201,144,0.4); color: var(--green); }
+    .toast.error { border-color: rgba(201,96,112,0.4); color: var(--rose); }
+    .toast.info { border-color: rgba(201,169,110,0.3); color: var(--gold2); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: scale(0.85) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0; transform: scale(0.85); }
+    }
+
+    /* ---- DIARY MODAL TITLE INPUT ---- */
+    #enTitle {
+      font-family: 'Playfair Display', Georgia, serif !important;
+      font-size: 22px !important; font-style: italic;
+    }
+
+    /* ---- SCROLL TO TOP BTN ---- */
+    .scroll-top {
+      position: fixed;
+      bottom: calc(100px + env(safe-area-inset-bottom));
+      right: 20px;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--glass2); border: 1px solid var(--border);
+      color: var(--muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: all 0.3s;
+      z-index: 80;
+    }
+    .scroll-top.show { opacity: 1; pointer-events: auto; }
+    .scroll-top:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* ---- STREAKS ---- */
+    .streak-bar {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+      padding: 12px 16px; background: var(--glass); border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .streak-fire { font-size: 22px; }
+    .streak-info { flex: 1; }
+    .streak-num { font-family: 'DM Mono', monospace; font-size: 18px; color: var(--gold2); font-weight: 500; }
+    .streak-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+    .streak-dots { display: flex; gap: 4px; }
+    .streak-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border2);
+    }
+    .streak-dot.filled { background: var(--gold); }
+
+    /* ---- LIGHT THEME ---- */
+    body.light {
+      --bg: #f7f4ef;
+      --bg2: #ede9e0;
+      --panel: #ffffff;
+      --panel2: #f3ede2;
+      --glass: rgba(0,0,0,0.02);
+      --glass2: rgba(0,0,0,0.04);
+      --text: #1a1410;
+      --text2: #4a3f30;
+      --muted: #9a8f7a;
+      --border: rgba(0,0,0,0.08);
+      --border2: rgba(0,0,0,0.14);
+      --gold: #9a6e35;
+      --gold2: #7a5220;
+      --gold-glow: rgba(154,110,53,0.1);
+    }
+    body.light header, body.light .search-bar {
+      background: rgba(247,244,239,0.85);
+    }
+    body.light::before {
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(154,110,53,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 90%, rgba(112,184,201,0.04) 0%, transparent 60%);
+    }
+
+    /* ---- SWIPE ACTION HINT ---- */
+    .hint {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted); letter-spacing: 1px;
+      text-align: center; padding: 20px 0 8px;
+    }
+
+    /* ---- BOT MODAL ADJUST DAYS ---- */
+    .adjust-days { display: flex; gap: 8px; margin-bottom: 16px; }
+    .adjust-days > * { flex: 1; }
+
+    /* ---- Char / word count for note ---- */
+    .char-meta {
+      display: flex; justify-content: space-between;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted); margin-top: 4px;
+    }
+
+    /* ---- CONFIRM MODAL SMALL ---- */
+    .modal.sm { max-width: 360px; }
+    .confirm-body { padding: 20px; text-align: center; }
+    .confirm-body p { font-size: 16px; color: var(--text2); line-height: 1.5; }
+    .confirm-body .confirm-sub { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+    /* ---- DIVIDERS ---- */
+    .divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .gap8 { gap: 8px; }
+    .gap12 { gap: 12px; }
+    .grow { flex: 1; }
+    .ml-auto { margin-left: auto; }
+
+    /* PIN icon */
+    .pinned-label {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      color: var(--gold); letter-spacing: 1px; text-transform: uppercase;
     }
   </style>
 </head>
 <body>
 
-  <div class="sidebar-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
+  <!-- Sidebar Overlay -->
+  <div class="sb-overlay" id="sbOverlay" onclick="toggleSidebar()"></div>
 
-  <aside class="sidebar" id="sbMenu">
-    <div class="sidebar-header">
-      <span>🚀 App Menu</span>
-      <button class="icon-btn" onclick="toggleSidebar()">✕</button>
+  <!-- Sidebar -->
+  <aside id="sbMenu">
+    <div class="sb-brand">
+      <div class="title">Chronicle</div>
+      <div class="subtitle">Your Personal Journal</div>
     </div>
-    <div class="sidebar-nav">
-      <button class="nav-row active" data-target="viewDiary"><span>📔</span> Diary</button>
-      <button class="nav-row" data-target="viewNotes"><span>🗒️</span> Notes</button>
-      <button class="nav-row" data-target="viewBot"><span>🤖</span> Bot Gen</button>
+    <button class="sb-close" onclick="toggleSidebar()">✕</button>
+    <nav class="sb-nav">
+      <div class="sb-nav-label">Views</div>
+      <button class="nav-btn active" data-view="viewDiary">
+        <span class="nav-icon">📔</span>
+        Diary
+        <span class="nav-count" id="navDiaryCount">0</span>
+      </button>
+      <button class="nav-btn" data-view="viewNotes">
+        <span class="nav-icon">🗒️</span>
+        Notes
+        <span class="nav-count" id="navNotesCount">0</span>
+      </button>
+      <button class="nav-btn" data-view="viewBot">
+        <span class="nav-icon">🤖</span>
+        Bot Gen
+        <span class="nav-count" id="navBotCount">0</span>
+      </button>
+      <div class="sb-nav-label" style="margin-top:12px">Settings</div>
+      <button class="nav-btn" data-view="viewStats">
+        <span class="nav-icon">📊</span>
+        Insights
+      </button>
+    </nav>
+    <div class="sb-footer">
+      <div class="theme-toggle">
+        <span>Light mode</span>
+        <div class="toggle-pill" id="themeToggle" onclick="toggleTheme()"></div>
+      </div>
+      <div class="version">Chronicle v2.0 · 2025</div>
     </div>
   </aside>
 
+  <!-- Header -->
   <header>
-    <button class="icon-btn" onclick="toggleSidebar()">☰</button>
-    <div class="app-title">Diary + Bot + Notes</div>
+    <button class="menu-btn" onclick="toggleSidebar()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <line x1="3" y1="12" x2="21" y2="12"/>
+        <line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+    <div class="header-title" id="headerTitle"><span>C</span>hronicle</div>
+    <div class="header-date" id="headerDate"></div>
   </header>
 
-  <main>
-    <div class="container">
-      
-      <div id="viewDiary">
-        <div class="inline wrap" style="justify-content:space-between; margin-bottom:10px">
-          <div class="inline" style="gap:6px">
-            <h3 style="margin:0">Diary</h3>
-            <span class="muted small">Journal Entries</span>
-          </div>
-          <button class="btn primary sm" onclick="CT.diary.openEntry()">+ New Entry</button>
-        </div>
+  <!-- Search Bar -->
+  <div class="search-bar" id="searchBar">
+    <div class="search-inner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Search entries…"/>
+    </div>
+  </div>
 
-        <div id="diaryStatus" class="small muted" style="margin-bottom:10px; text-align:right"></div>
-        <div id="diaryList"></div>
-        <div style="height:80px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px">
-          &mdash; End of Diary &mdash;
+  <!-- Main -->
+  <main id="mainEl">
+
+    <!-- DIARY VIEW -->
+    <div id="viewDiary" class="view active">
+      <div class="container">
+        <div class="view-head">
+          <div class="view-head-left">
+            <div class="view-title">Diary</div>
+            <div class="view-sub">Daily reflections</div>
+          </div>
+          <button class="btn primary sm" onclick="openDiaryModal()">+ New Entry</button>
         </div>
+        <div id="streakBar" class="streak-bar hidden">
+          <div class="streak-fire">🔥</div>
+          <div class="streak-info">
+            <div class="streak-num" id="streakNum">0</div>
+            <div class="streak-label">Day streak</div>
+          </div>
+          <div class="streak-dots" id="streakDots"></div>
+        </div>
+        <div id="diaryList"></div>
       </div>
-      
-      <div id="viewNotes" class="hidden">
-        <div class="inline wrap" style="justify-content:space-between; margin-bottom:10px">
-          <h3 style="margin:0">Notes</h3>
-          <button class="btn primary sm" onclick="CT.notes.openNote()">+ New Note</button>
+    </div>
+
+    <!-- NOTES VIEW -->
+    <div id="viewNotes" class="view">
+      <div class="container">
+        <div class="view-head">
+          <div class="view-head-left">
+            <div class="view-title">Notes</div>
+            <div class="view-sub">Quick thoughts</div>
+          </div>
+          <button class="btn primary sm" onclick="openNoteModal()">+ New Note</button>
         </div>
         <div id="noteList"></div>
       </div>
-
-      <div id="viewBot" class="hidden">
-        <div class="inline" style="justify-content:space-between; margin-bottom:12px">
-           <h3 style="margin:0">Timeline Queue</h3>
-           <div class="muted">Pres → Fut</div>
-        </div>
-        <div id="botHistoryList"></div>
-      </div>
-
     </div>
+
+    <!-- BOT VIEW -->
+    <div id="viewBot" class="view">
+      <div class="container">
+        <div class="view-head">
+          <div class="view-head-left">
+            <div class="view-title">Bot Gen</div>
+            <div class="view-sub">Timeline queue · Pres → Fut</div>
+          </div>
+          <button class="btn primary sm" onclick="openBotModal()">+ Command</button>
+        </div>
+        <div id="botList"></div>
+      </div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div id="viewStats" class="view">
+      <div class="container">
+        <div class="view-head">
+          <div class="view-head-left">
+            <div class="view-title">Insights</div>
+            <div class="view-sub">Your writing journey</div>
+          </div>
+        </div>
+        <div id="statsContent"></div>
+      </div>
+    </div>
+
   </main>
 
-  <button id="fab" class="fab">+</button>
+  <!-- FAB -->
+  <button class="fab" id="fab">+</button>
 
-  <div id="modalBot" class="backdrop">
+  <!-- Scroll To Top -->
+  <button class="scroll-top" id="scrollTopBtn" onclick="mainEl.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+  <!-- ============== DIARY MODAL ============== -->
+  <div class="backdrop" id="modalDiary">
     <div class="modal">
       <div class="modal-head">
-        <div class="inline" style="justify-content:space-between;width:100%">
-          <h3 style="margin:0">New Command</h3>
-          <button class="btn secondary sm" id="btnResetBot">Reset</button>
-        </div>
+        <h3 id="dModalTitle">New Entry</h3>
+        <button class="btn ghost" onclick="closeDiaryModal()">✕</button>
       </div>
       <div class="modal-body">
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px">
-          <button class="btn secondary sm" onclick="CT.bot.smartTime(10,0)">10 AM</button>
-          <button class="btn secondary sm" onclick="CT.bot.smartTime(11,0)">11 AM</button>
-          <button class="btn secondary sm" onclick="CT.bot.smartTime(15,30)">3:30 PM</button>
-          <button class="btn secondary sm" onclick="CT.bot.smartTime(16,0)">4 PM</button>
-        </div>
-        <div class="inline">
-          <div class="grow">
-            <label>Date</label>
-            <input id="bDate" type="date">
-          </div>
-          <div class="grow">
-            <label>Time</label>
-            <input id="bTime" type="time">
-          </div>
-        </div>
-        <div class="inline" style="margin-bottom:10px">
-          <button class="btn secondary sm grow" onclick="CT.bot.addDays(1)">+1 Day</button>
-          <button class="btn secondary sm grow" onclick="CT.bot.addDays(2)">+2 Days</button>
-        </div>
-        <label>Message</label>
-        <input id="bMsg" type="text" placeholder="Reminder text...">
-        
-        <div id="botOutput" class="hidden" style="margin-top:15px; display:flex; flex-direction:column; gap:8px"></div>
-
-      </div>
-      <div class="modal-foot">
-        <button class="btn secondary grow" onclick="closeModals()">Close</button>
-        <button id="btnGenBot" class="btn primary grow">Generate & Save</button>
-      </div>
-    </div>
-  </div>
-  
-  <div id="modalSmartDel" class="backdrop">
-    <div class="modal" style="text-align:center">
-      <div class="modal-head">
-        <h3 style="margin:0">Delete Schedule?</h3>
-      </div>
-      <div class="modal-body">
-        <p class="muted">For <span id="sdDate"></span></p>
-      </div>
-      <div class="modal-foot" style="flex-direction:column;align-items:stretch">
-        <button id="btnEmailDel" class="btn primary" style="width:100%; margin-bottom:8px">📧 Email then Delete</button>
-        <button id="btnJustDel" class="btn danger" style="width:100%">🗑️ Just Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modalDiary" class="backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <h3 id="modalDiaryTitle" style="margin:0">Entry</h3>
-        <button class="btn secondary sm" onclick="CT.diary.closeEntry()">Esc</button>
-      </div>
-      <div class="modal-body" style="display: flex; flex-direction: column;">
-        <div style="margin-bottom:12px">
+        <div class="form-row">
           <label>Date</label>
-          <input id="enDate" type="date">
+          <input type="date" id="enDate"/>
         </div>
-
-        <div style="margin-bottom:12px">
-          <input id="enTitle" type="text" placeholder="Title" style="font-weight:bold; font-size:16px">
+        <div class="form-row">
+          <input type="text" id="enTitle" placeholder="Entry title…"/>
         </div>
-        
-        <div style="margin-bottom:12px; flex: 1; display: flex; flex-direction: column;">
-          <label>Note</label>
-          <textarea id="enBody" placeholder="Write your notes here..." oninput="CT.autoGrow(this)" style="flex: 1; min-height: 200px;"></textarea>
+        <div class="form-row">
+          <label>Mood</label>
+          <div class="mood-row" id="moodRow">
+            <button class="mood-btn" data-mood="happy" onclick="selectMood(this)">😊 Happy</button>
+            <button class="mood-btn" data-mood="neutral" onclick="selectMood(this)">😐 Neutral</button>
+            <button class="mood-btn" data-mood="sad" onclick="selectMood(this)">😢 Sad</button>
+            <button class="mood-btn" data-mood="excited" onclick="selectMood(this)">🤩 Excited</button>
+            <button class="mood-btn" data-mood="angry" onclick="selectMood(this)">😤 Frustrated</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Entry</label>
+          <textarea id="enBody" rows="8" placeholder="What's on your mind today?…" oninput="onBodyInput(this)"></textarea>
+          <div class="word-count" id="wordCount">0 words</div>
         </div>
       </div>
       <div class="modal-foot">
-        <div class="inline">
-          <button id="deleteDiaryBtn" class="btn danger sm hidden">Delete</button>
-          <button id="shareDiaryBtn" class="btn secondary sm">TXT</button>
-          <button id="emailDiaryBtn" class="btn secondary sm">Email</button>
+        <div class="flex gap8">
+          <button id="deleteDiaryBtn" class="btn danger sm hidden" onclick="deleteDiary()">Delete</button>
+          <button id="shareDiaryBtn" class="btn secondary sm" onclick="exportDiaryTxt()">Export</button>
+          <button id="emailDiaryBtn" class="btn secondary sm" onclick="emailDiary()">Email</button>
         </div>
-        <div class="inline">
-          <button class="btn secondary sm" onclick="CT.diary.closeEntry()">Cancel</button>
-          <button id="saveDiaryBtn" class="btn primary">Save Entry</button>
+        <div class="flex gap8">
+          <button class="btn secondary sm" onclick="closeDiaryModal()">Cancel</button>
+          <button class="btn primary sm" onclick="saveDiary()">Save Entry</button>
         </div>
       </div>
     </div>
   </div>
-  
-  <div id="modalNote" class="backdrop">
+
+  <!-- ============== NOTE MODAL ============== -->
+  <div class="backdrop" id="modalNote">
     <div class="modal">
       <div class="modal-head">
-        <h3 id="modalNoteTitle" style="margin:0">Temporary Note</h3>
-        <button class="btn secondary sm" onclick="closeModals()">Esc</button>
+        <h3 id="nModalTitle">New Note</h3>
+        <button class="btn ghost" onclick="closeNoteModal()">✕</button>
       </div>
-      <div class="modal-body" style="display: flex; flex-direction: column;">
-        <label>Note Text</label>
-        <textarea id="nBody" placeholder="Jot down a quick thought or number..." oninput="CT.autoGrow(this)" style="min-height: 200px; flex: 1;"></textarea>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Color</label>
+          <div class="color-row" id="colorRow">
+            <div class="color-dot c1 sel" data-color="#c9a96e" onclick="selectColor(this)"></div>
+            <div class="color-dot c2" data-color="#70b8c9" onclick="selectColor(this)"></div>
+            <div class="color-dot c3" data-color="#70c990" onclick="selectColor(this)"></div>
+            <div class="color-dot c4" data-color="#c96070" onclick="selectColor(this)"></div>
+            <div class="color-dot c5" data-color="#a070c9" onclick="selectColor(this)"></div>
+            <div class="color-dot c6" data-color="#c9b070" onclick="selectColor(this)"></div>
+          </div>
+        </div>
+        <div class="form-row" style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <label style="margin:0">Pin to top</label>
+          <div class="toggle-pill" id="pinToggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="form-row">
+          <label>Note</label>
+          <textarea id="nBody" rows="7" placeholder="Jot down a quick thought…" oninput="onNoteInput(this)"></textarea>
+          <div class="char-meta">
+            <span id="charCount">0 chars</span>
+            <span id="noteWordCount">0 words</span>
+          </div>
+        </div>
       </div>
       <div class="modal-foot">
-        <div class="inline">
-          <button id="deleteNoteBtn" class="btn danger sm hidden">Delete</button>
-          <button id="emailNoteBtn" class="btn secondary sm">Email Note</button>
+        <div class="flex gap8">
+          <button id="deleteNoteBtn" class="btn danger sm hidden" onclick="deleteNote()">Delete</button>
+          <button id="copyNoteBtn" class="btn secondary sm" onclick="copyNote()">Copy</button>
+          <button id="emailNoteBtn" class="btn secondary sm" onclick="emailNote()">Email</button>
         </div>
-        <div class="inline">
-          <button class="btn secondary sm" onclick="closeModals()">Cancel</button>
-          <button id="saveNoteBtn" class="btn primary">Save Note</button>
+        <div class="flex gap8">
+          <button class="btn secondary sm" onclick="closeNoteModal()">Cancel</button>
+          <button class="btn primary sm" onclick="saveNote()">Save Note</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== BOT MODAL ============== -->
+  <div class="backdrop" id="modalBot">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>New Command</h3>
+        <button class="btn secondary sm" onclick="resetBot()">Reset</button>
+      </div>
+      <div class="modal-body">
+        <label>Quick Times</label>
+        <div class="quick-times">
+          <div class="quick-time" onclick="setTime(8,0)">8 AM</div>
+          <div class="quick-time" onclick="setTime(10,0)">10 AM</div>
+          <div class="quick-time" onclick="setTime(12,0)">Noon</div>
+          <div class="quick-time" onclick="setTime(14,0)">2 PM</div>
+          <div class="quick-time" onclick="setTime(15,30)">3:30 PM</div>
+          <div class="quick-time" onclick="setTime(16,0)">4 PM</div>
+          <div class="quick-time" onclick="setTime(18,0)">6 PM</div>
+          <div class="quick-time" onclick="setTime(21,0)">9 PM</div>
+        </div>
+        <div class="form-group form-row">
+          <div>
+            <label>Date</label>
+            <input type="date" id="bDate"/>
+          </div>
+          <div>
+            <label>Time</label>
+            <input type="time" id="bTime"/>
+          </div>
+        </div>
+        <div class="adjust-days">
+          <button class="btn secondary sm" onclick="addDays(1)">+1 Day</button>
+          <button class="btn secondary sm" onclick="addDays(2)">+2 Days</button>
+          <button class="btn secondary sm" onclick="addDays(7)">+1 Week</button>
+        </div>
+        <div class="form-row">
+          <label>Message</label>
+          <input type="text" id="bMsg" placeholder="Reminder text…"/>
+        </div>
+        <div id="botOutput" class="bot-output hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn secondary grow" onclick="closeBotModal()">Close</button>
+        <button class="btn primary grow" onclick="generateBot()">Generate &amp; Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== DELETE CONFIRM MODAL ============== -->
+  <div class="backdrop" id="modalConfirm">
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Confirm Delete</h3>
+        <button class="btn ghost" onclick="closeConfirm()">✕</button>
+      </div>
+      <div class="confirm-body">
+        <p id="confirmMsg">Are you sure?</p>
+        <p class="confirm-sub" id="confirmSub"></p>
+      </div>
+      <div class="modal-foot" style="justify-content:center;gap:12px">
+        <button class="btn secondary" onclick="closeConfirm()">Cancel</button>
+        <button class="btn danger" id="confirmYes">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== BOT DELETE MODAL ============== -->
+  <div class="backdrop" id="modalBotDel">
+    <div class="modal sm">
+      <div class="modal-head"><h3>Delete Schedule?</h3></div>
+      <div class="confirm-body">
+        <p class="confirm-sub" id="bdDate"></p>
+      </div>
+      <div class="modal-foot" style="flex-direction:column;gap:8px;align-items:stretch">
+        <button class="btn primary" onclick="emailThenDelBot()" style="width:100%">📧 Email then Delete</button>
+        <button class="btn danger" onclick="justDelBot()" style="width:100%">🗑️ Just Delete</button>
+        <button class="btn secondary" onclick="closeBotDel()" style="width:100%">Cancel</button>
       </div>
     </div>
   </div>
@@ -392,465 +1093,680 @@
   <div id="toaster"></div>
 
   <script>
-    const CT = window.CT || {};
-    const q = s => document.querySelector(s);
-    const qAll = s => document.querySelectorAll(s);
-    const uuid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const nowISO = () => new Date().toISOString();
-    const todayISO = () => nowISO().slice(0,10);
-    const fmtDate = d => new Date(d).toLocaleDateString(undefined, {weekday:'short', year:'numeric', month:'short', day:'numeric'});
+  /* ================================================
+     DATA
+  ================================================ */
+  const EMAIL_DIARY = "my_diary_email@example.com";
+  const EMAIL_BOT = "my_bot_email@example.com";
+  const EMAIL_NOTES = "my_notes_email@example.com";
 
-    // Email config (Target emails for the new app)
-    const EMAIL_TARGET_DIARY = "my_diary_email@example.com";
-    const EMAIL_TARGET_BOT = "my_bot_email@example.com"; 
-    const EMAIL_TARGET_NOTES = "my_notes_email@example.com";
+  let diary  = JSON.parse(localStorage.getItem('ch_diary')  || '[]');
+  let notes  = JSON.parse(localStorage.getItem('ch_notes')  || '[]');
+  let botHist= JSON.parse(localStorage.getItem('ch_bot')    || '[]');
+  let lightMode = localStorage.getItem('ch_light') === '1';
+  let currentView = 'viewDiary';
+  let dEditId = null, nEditId = null, botDelDate = null;
+  let selectedMood = '';
+  let selectedColor = '#c9a96e';
 
-    // State
-    // Using new local storage keys (db_*) to prevent conflict with the main CRM app
-    let botHist = JSON.parse(localStorage.getItem('db_bot') || '[]');
-    let diary = JSON.parse(localStorage.getItem('db_diary') || '[]');
-    let notes = JSON.parse(localStorage.getItem('db_notes') || '[]');
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+  const uid = () => Math.random().toString(36).slice(2)+Date.now().toString(36);
+  const isoNow = () => new Date().toISOString();
+  const today = () => isoNow().slice(0,10);
+  const yest = () => new Date(Date.now()-864e5).toISOString().slice(0,10);
 
-    let currentView = 'viewDiary';
-    let delTargetDate = null;
-    let diaryEditingId = null;
-    let noteEditingId = null;
+  function fmtDate(d){
+    const dt = new Date(d+'T12:00:00');
+    return dt.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  }
+  function fmtTime(iso){ return new Date(iso).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+  function wordCount(t){ return t.trim().split(/\s+/).filter(Boolean).length; }
 
-    const save = () => {
-      localStorage.setItem('db_bot', JSON.stringify(botHist));
-      localStorage.setItem('db_diary', JSON.stringify(diary));
-      localStorage.setItem('db_notes', JSON.stringify(notes));
-      render();
-    };
-
-    const toast = (msg, type='info') => {
-      const d = document.createElement('div');
-      d.className = 'toast-card';
-      if(type==='error') d.style.borderColor = 'var(--danger)';
-      if(type==='success') d.style.borderColor = 'var(--accent2)';
-      d.textContent = msg;
-      q('#toaster').appendChild(d);
-      setTimeout(()=>d.remove(), 2500);
-    };
-
-    /* --- COMMON AUTOGROW FUNCTION --- */
-    CT.autoGrow = function(el){
-      if(!el) return;
-      el.style.height = 'auto';
-      el.style.height = (el.scrollHeight) + 'px';
-    };
-    
-    /* --- SIDEBAR TOGGLE LOGIC --- */
-    window.toggleSidebar = function() {
-      q('#sbMenu').classList.toggle('open');
-      q('#sbOverlay').classList.toggle('open');
-    };
-
-    // Sidebar navigation handlers
-    qAll('.nav-row').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const target = btn.dataset.target;
-        if(target) {
-          qAll('.nav-row').forEach(r => r.classList.remove('active'));
-          btn.classList.add('active');
-          
-          currentView = target;
-          ['viewBot','viewDiary', 'viewNotes'].forEach(id=>{
-            q('#'+id).classList.add('hidden');
-          });
-          q('#' + currentView).classList.remove('hidden');
-          
-          toggleSidebar(); 
-          render();
-          window.scrollTo(0,0);
-        }
-      });
-    });
-
-    q('#fab').addEventListener('click', () => {
-      if(currentView === 'viewDiary') CT.diary.openEntry();
-      else if(currentView === 'viewBot') openBotModal();
-      else if(currentView === 'viewNotes') CT.notes.openNote();
-    });
-
-    /* --- RENDER DISPATCH --- */
-    function render(){
-      if(currentView === 'viewBot') renderBotHist();
-      else if(currentView === 'viewDiary') CT.diary.renderList();
-      else if(currentView === 'viewNotes') CT.notes.renderList();
-    }
-    
-    /* --- MODAL CONTROL --- */
-    function closeModals(){
-      qAll('.backdrop').forEach(e => e.style.display='none');
-    }
-    window.closeModals = closeModals;
-
-    qAll('.backdrop').forEach(b => {
-      b.addEventListener('click', (e)=>{
-        if(e.target===b) closeModals();
-      });
-    });
-    
-    window.copyText = (txt) => {
-      if(navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(txt).then(() => toast('Copied!', 'success')).catch(()=>toast('Failed to copy', 'error'));
-      } else {
-        const el = document.createElement('textarea');
-        el.value = txt; document.body.appendChild(el); el.select();
-        document.execCommand('copy'); document.body.removeChild(el);
-        toast('Copied!', 'success');
-      }
-    };
-
-    /* ========================================================= */
-    /* --- DIARY MODULE --- */
-    /* ========================================================= */
-    CT.diary = {};
-
-    CT.diary.renderList = function(){
-      const elList = q('#diaryList');
-      const statusEl = q('#diaryStatus');
-      elList.innerHTML = '';
-      
-      let pool = diary.slice().sort((a,b) => (b.date||"").localeCompare(a.date||"") || (b.createdAt||"").localeCompare(a.createdAt||""));
-
-      statusEl.textContent = `Total Entries: ${diary.length}`;
-
-      if(pool.length === 0){
-        elList.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">No diary entries found.</div>`;
-        return;
-      }
-
-      let lastDate = null;
-      const today = todayISO();
-      const yest = new Date(Date.now() - 864e5).toISOString().slice(0,10);
-
-      pool.forEach(e => {
-        const dRaw = e.date || (e.createdAt||'').slice(0,10) || todayISO();
-        if(dRaw !== lastDate){
-          const head = document.createElement('div');
-          head.className = 'date-header';
-          let label = fmtDate(dRaw);
-          if(dRaw === today) label = "Today";
-          if(dRaw === yest) label = "Yesterday";
-          head.innerHTML = `<span>${label}</span>`;
-          elList.appendChild(head);
-          lastDate = dRaw;
-        }
-
-        const div = document.createElement('div');
-        div.className = `entry`;
-        div.onclick = (ev) => { if(!ev.target.closest('button')) CT.diary.openEntry(e.id); };
-
-        div.innerHTML = `
-          <div class="inline" style="justify-content:space-between">
-            <strong style="font-size:15px">${e.title || '(No Title)'}</strong>
-            <div class="small muted">${dRaw}</div>
-          </div>
-          ${e.body ? `<div class="entry-body">${e.body}</div>` : ''}
-        `;
-        elList.appendChild(div);
-      });
-    };
-
-    CT.diary.openEntry = function(id=null){
-      diaryEditingId = id;
-      const modal = q('#modalDiary');
-      const modalTitle = q('#modalDiaryTitle');
-      
-      q('#enDate').value = todayISO();
-
-      if(id){
-        const e = diary.find(x=>x.id===id);
-        modalTitle.textContent = "Edit Entry";
-        q('#enDate').value = e.date || todayISO();
-        q('#enTitle').value = e.title || '';
-        q('#enBody').value = e.body || '';
-        q('#deleteDiaryBtn').classList.remove('hidden');
-      } else {
-        modalTitle.textContent = "New Entry";
-        q('#enTitle').value = '';
-        q('#enBody').value = '';
-        q('#deleteDiaryBtn').classList.add('hidden');
-      }
-      CT.autoGrow(q('#enBody'));
-      modal.style.display='flex';
-    };
-
-    CT.diary.closeEntry = function(){
-      q('#modalDiary').style.display='none';
-    };
-
-    q('#saveDiaryBtn').onclick = () => {
-      const title = q('#enTitle').value.trim();
-      const body = q('#enBody').value.trim();
-      if(!title && !body) return toast('Entry is empty','error');
-
-      const base = {
-        id: diaryEditingId || uuid(),
-        date: q('#enDate').value || todayISO(),
-        title,
-        body,
-        updatedAt: nowISO()
-      };
-
-      if(!diaryEditingId){
-        base.createdAt = nowISO();
-        diary.push(base);
-      } else {
-        const idx = diary.findIndex(x=>x.id===diaryEditingId);
-        if (idx !== -1) {
-            base.createdAt = diary[idx].createdAt;
-            diary[idx] = base;
-        }
-      }
-      save();
-      CT.diary.closeEntry();
-      toast('Entry Saved','success');
-    };
-
-    q('#deleteDiaryBtn').onclick = () => {
-      if(!diaryEditingId) return;
-      if(!confirm('Delete this entry?')) return;
-      diary = diary.filter(x=>x.id!==diaryEditingId);
-      save();
-      CT.diary.closeEntry();
-      toast('Entry Deleted','error');
-    };
-
-    function diaryEntryToTxt(e){
-      return `DATE: ${e.date}\nTITLE: ${e.title || '(No Title)'}\n----------------\n${e.body||''}\n\n`;
-    }
-
-    q('#shareDiaryBtn').onclick = () => {
-      const e = diary.find(x=>x.id===diaryEditingId);
-      if(!e) return;
-      const blob = new Blob([diaryEntryToTxt(e)], {type:'text/plain'});
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${(e.title||'entry').replace(/[^a-z0-9]/gi,'_')}.txt`;
-      a.click();
-      toast('Entry exported as TXT','success');
-    };
-
-    q('#emailDiaryBtn').onclick = () => {
-      const e = diary.find(x=>x.id===diaryEditingId);
-      const subject = `Diary Entry: ${e ? e.title : 'New Entry'}`;
-      const body = e ? diaryEntryToTxt(e) : '';
-      window.location.href = `mailto:${EMAIL_TARGET_DIARY}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      toast('Email draft opened','info');
-    };
-
-    /* ========================================================= */
-    /* --- NOTES MODULE --- */
-    /* ========================================================= */
-    CT.notes = {};
-
-    CT.notes.renderList = function(){
-      const list = q('#noteList'); list.innerHTML = '';
-      let pool = notes.slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
-      
-      if(!pool.length){
-        list.innerHTML = `<div class="muted" style="text-align:center; padding:20px">No temporary notes.</div>`;
-        return;
-      }
-
-      pool.forEach(n => {
-        const div = document.createElement('div'); div.className = 'note-entry';
-        const dateStr = new Date(n.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) + ' - ' + new Date(n.createdAt).toLocaleDateString();
-        div.innerHTML = `
-          <div class="muted" style="font-size:11px; margin-bottom:4px; display:flex; justify-content:space-between">
-            <span>${dateStr}</span>
-            <button class="btn secondary sm icon" onclick="CT.notes.openNote('${n.id}')" style="padding:4px">✏️</button>
-          </div>
-          <div onclick="CT.notes.openNote('${n.id}')" style="cursor:pointer; white-space:pre-wrap;">${n.body}</div>
-        `;
-        list.appendChild(div);
-      });
-    };
-
-    CT.notes.openNote = function(id=null){
-      noteEditingId = id;
-      q('#nBody').value = '';
-      q('#deleteNoteBtn').classList.add('hidden');
-      if(id){
-        const n = notes.find(x=>x.id===id);
-        q('#modalNoteTitle').textContent = "Edit Note";
-        q('#nBody').value = n.body || '';
-        q('#deleteNoteBtn').classList.remove('hidden');
-      } else {
-        q('#modalNoteTitle').textContent = "New Note";
-      }
-      CT.autoGrow(q('#nBody'));
-      q('#modalNote').style.display='flex';
-    };
-
-    q('#saveNoteBtn').onclick = () => {
-      const body = q('#nBody').value.trim();
-      if(!body) return toast('Note cannot be empty','error');
-      
-      const newNote = {
-        id: noteEditingId || uuid(),
-        body: body,
-        createdAt: nowISO(),
-      };
-
-      if(noteEditingId){
-        const idx = notes.findIndex(x=>x.id===noteEditingId);
-        if (idx !== -1) {
-            notes[idx] = {...notes[idx], body: body, createdAt: notes[idx].createdAt};
-        }
-      } else {
-        notes.push(newNote);
-      }
-      
-      save(); closeModals(); toast('Note Saved','success');
-    };
-
-    q('#deleteNoteBtn').onclick = () => {
-      if(!noteEditingId) return;
-      if(!confirm('Delete this temporary note?')) return;
-      notes = notes.filter(n=>n.id!==noteEditingId);
-      save(); closeModals(); toast('Note Deleted','error');
-    };
-    
-    q('#emailNoteBtn').onclick = () => {
-      const body = q('#nBody').value.trim();
-      if(!body) return toast('Note is empty','error');
-      const subject = "Temporary Note from App";
-      window.location.href = `mailto:${EMAIL_TARGET_NOTES}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      toast('Email draft opened','info');
-    };
-    
-    /* ========================================================= */
-    /* --- BOT GENERATOR MODULE --- */
-    /* ========================================================= */
-    function renderBotHist(){
-      const list = q('#botHistoryList'); list.innerHTML = '';
-      if(!botHist.length){
-        list.innerHTML = `<div class="muted" style="text-align:center; padding:20px">No history. Tap + to add.</div>`;
-        return;
-      }
-
-      const grouped = {};
-      botHist.forEach(i => { if(!grouped[i.date]) grouped[i.date]=[]; grouped[i.date].push(i); });
-      
-      Object.keys(grouped).sort().forEach(date => {
-        const items = grouped[date];
-        const div = document.createElement('div');
-        div.innerHTML = `
-          <div class="hist-group-header" onclick="this.parentElement.classList.toggle('expanded')">
-            <span>📅 ${date} <span class="muted">(${items.length})</span></span>
-            <div class="inline">
-              <button class="btn secondary sm" onclick="event.stopPropagation(); promptSmartDel('${date}')">🗑️</button>
-            </div>
-          </div>
-          <div class="hist-content">
-            ${items.map(i => `
-              <div class="row" style="padding:8px 0">
-                <div class="muted" style="font-family:monospace; min-width:50px; font-weight:bold; color:var(--accent)">${i.time}</div>
-                <div class="grow muted">${i.msg}</div>
-                <button class="btn secondary sm" onclick="reuseBot('${i.id}')">🔄</button>
-              </div>
-            `).join('')}
-          </div>
-        `;
-        list.appendChild(div);
-      });
-    }
-
-    function openBotModal(){ 
-      q('#bDate').value=new Date().toISOString().split('T')[0]; 
-      q('#bTime').value='10:00'; q('#bMsg').value=''; 
-      q('#botOutput').classList.add('hidden'); 
-      q('#modalBot').style.display='flex'; 
-    }
-    window.openBotModal = openBotModal;
-
-    CT.bot = {
-      smartTime: (h,m) => { q('#bTime').value = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; },
-      addDays: (d) => { 
-        const curVal = q('#bDate').value || new Date().toISOString().split('T')[0];
-        const cur = new Date(curVal); 
-        cur.setDate(cur.getDate()+d); 
-        q('#bDate').value = cur.toISOString().split('T')[0]; 
-      }
-    };
-
-    q('#btnGenBot').onclick = () => {
-      const d = q('#bDate').value; const t = q('#bTime').value; const m = q('#bMsg').value;
-      if(!d || !t) return toast('Date/Time required','error');
-      
-      const cleanStr = `remind ${d} ${t} ${m}`;
-      const botCmd = `!remind ${d} ${t} ${m}`;
-      
-      const out = q('#botOutput');
-      out.innerHTML = '';
-      out.classList.remove('hidden');
-
-      const createRow = (txt) => {
-        const d = document.createElement('div');
-        d.style.cssText = 'background:var(--bg); padding:10px; border-radius:8px; display:flex; align-items:center; gap:10px; font-family:monospace; font-size:12px; border:1px solid var(--border)';
-        d.innerHTML = `
-          <div style="flex:1; word-break:break-all">${txt}</div>
-          <button class="btn secondary sm" onclick="copyText('${txt.replace(/'/g, "\\'")}')">📋</button>
-        `;
-        return d;
-      };
-
-      out.appendChild(createRow(botCmd));
-      out.appendChild(createRow(cleanStr));
-      
-      if(!botHist.find(x => x.date===d && x.time===t && x.msg===m)){
-        botHist.push({id:uuid(), date:d, time:t, msg:m, clean:cleanStr});
-        save();
-      }
-      toast('Commands Generated','success');
-    };
-
-    q('#btnResetBot').onclick = () => {
-      q('#bDate').value=new Date().toISOString().split('T')[0]; 
-      q('#bTime').value='10:00'; 
-      q('#bMsg').value='';
-      q('#botOutput').classList.add('hidden');
-    };
-
-    window.reuseBot = (id) => {
-      const i = botHist.find(x=>x.id===id);
-      if(i) { 
-        q('#bDate').value=i.date; 
-        q('#bTime').value=i.time; 
-        q('#bMsg').value=i.msg; 
-        q('#botOutput').classList.add('hidden');
-        q('#modalBot').style.display='flex'; 
-      }
-    };
-
-    window.promptSmartDel = (date) => { 
-      delTargetDate = date; 
-      q('#sdDate').innerText = date; 
-      q('#modalSmartDel').style.display='flex'; 
-    };
-
-    q('#btnJustDel').onclick = () => { 
-      botHist=botHist.filter(i=>i.date!==delTargetDate); 
-      save(); closeModals(); 
-      toast('Deleted','success');
-    };
-
-    q('#btnEmailDel').onclick = () => {
-      const items = botHist.filter(i=>i.date===delTargetDate);
-      const body = items.map(i => i.clean).join('\n');
-      window.location.href = `mailto:${EMAIL_TARGET_BOT}?subject=Schedule ${delTargetDate}&body=${encodeURIComponent(body)}`;
-      setTimeout(()=>{ 
-        botHist=botHist.filter(i=>i.date!==delTargetDate); 
-        save(); closeModals(); 
-      }, 2000);
-    };
-    
-    // Initial render sets the default view (Diary)
+  /* ================================================
+     PERSIST
+  ================================================ */
+  function save(){
+    localStorage.setItem('ch_diary', JSON.stringify(diary));
+    localStorage.setItem('ch_notes', JSON.stringify(notes));
+    localStorage.setItem('ch_bot',   JSON.stringify(botHist));
+    updateNavCounts();
     render();
+  }
+
+  /* ================================================
+     TOAST
+  ================================================ */
+  function toast(msg, type='info'){
+    const d = document.createElement('div');
+    d.className = `toast ${type}`;
+    d.textContent = msg;
+    $('#toaster').appendChild(d);
+    setTimeout(()=>{ d.style.animation='toastOut 0.3s ease forwards'; setTimeout(()=>d.remove(),300); }, 2200);
+  }
+
+  /* ================================================
+     THEME
+  ================================================ */
+  function applyTheme(){
+    document.body.classList.toggle('light', lightMode);
+    $('#themeToggle').classList.toggle('on', lightMode);
+    localStorage.setItem('ch_light', lightMode?'1':'0');
+  }
+  function toggleTheme(){ lightMode = !lightMode; applyTheme(); }
+
+  /* ================================================
+     HEADER DATE
+  ================================================ */
+  function updateHeader(){
+    const now = new Date();
+    $('#headerDate').innerHTML = now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  }
+
+  /* ================================================
+     NAV COUNTS
+  ================================================ */
+  function updateNavCounts(){
+    $('#navDiaryCount').textContent = diary.length;
+    $('#navNotesCount').textContent = notes.length;
+    $('#navBotCount').textContent   = botHist.length;
+  }
+
+  /* ================================================
+     SIDEBAR & NAVIGATION
+  ================================================ */
+  function toggleSidebar(){
+    $('#sbMenu').classList.toggle('open');
+    $('#sbOverlay').classList.toggle('open');
+  }
+
+  $$('.nav-btn[data-view]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const v = btn.dataset.view;
+      switchView(v);
+      $$('.nav-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      toggleSidebar();
+    });
+  });
+
+  function switchView(v){
+    currentView = v;
+    $$('.view').forEach(el=>el.classList.remove('active'));
+    $(`#${v}`).classList.add('active');
+    // search bar only for diary/notes
+    $('#searchBar').style.display = (v==='viewDiary'||v==='viewNotes') ? '' : 'none';
+    $('#headerTitle').innerHTML = {
+      viewDiary: '<span>D</span>iary',
+      viewNotes: '<span>N</span>otes',
+      viewBot:   '<span>B</span>ot Gen',
+      viewStats: '<span>I</span>nsights'
+    }[v] || '<span>C</span>hronicle';
+    render();
+    $('#mainEl').scrollTo(0,0);
+  }
+
+  /* ================================================
+     FAB
+  ================================================ */
+  $('#fab').addEventListener('click',()=>{
+    if(currentView==='viewDiary') openDiaryModal();
+    else if(currentView==='viewNotes') openNoteModal();
+    else if(currentView==='viewBot') openBotModal();
+  });
+
+  /* ================================================
+     SCROLL TOP
+  ================================================ */
+  $('#mainEl').addEventListener('scroll',function(){
+    $('#scrollTopBtn').classList.toggle('show', this.scrollTop > 300);
+  });
+
+  /* ================================================
+     SEARCH
+  ================================================ */
+  $('#searchInput').addEventListener('input', render);
+
+  /* ================================================
+     RENDER DISPATCH
+  ================================================ */
+  function render(){
+    if(currentView==='viewDiary') renderDiary();
+    else if(currentView==='viewNotes') renderNotes();
+    else if(currentView==='viewBot') renderBot();
+    else if(currentView==='viewStats') renderStats();
+    updateNavCounts();
+  }
+
+  /* ================================================
+     STREAK CALC
+  ================================================ */
+  function calcStreak(){
+    const dates = [...new Set(diary.map(e=>e.date))].sort();
+    if(!dates.length) return 0;
+    let streak = 0;
+    let check = today();
+    for(let i = dates.length-1; i>=0; i--){
+      if(dates[i]===check){
+        streak++;
+        const d = new Date(check);
+        d.setDate(d.getDate()-1);
+        check = d.toISOString().slice(0,10);
+      } else break;
+    }
+    return streak;
+  }
+
+  /* ================================================
+     RENDER DIARY
+  ================================================ */
+  function renderDiary(){
+    const list = $('#diaryList'); list.innerHTML='';
+    const q = $('#searchInput').value.trim().toLowerCase();
+
+    let pool = diary.slice().sort((a,b)=>
+      (b.date||'').localeCompare(a.date||'') || (b.createdAt||'').localeCompare(a.createdAt||'')
+    );
+    if(q) pool = pool.filter(e=>
+      (e.title||'').toLowerCase().includes(q) || (e.body||'').toLowerCase().includes(q)
+    );
+
+    // Streak
+    const streak = calcStreak();
+    const streakEl = $('#streakBar');
+    if(streak>1){
+      streakEl.classList.remove('hidden');
+      $('#streakNum').textContent = streak;
+      const dotsEl = $('#streakDots');
+      dotsEl.innerHTML='';
+      for(let i=0;i<7;i++){
+        const dot=document.createElement('div');
+        dot.className='streak-dot'+(i<streak?' filled':'');
+        dotsEl.appendChild(dot);
+      }
+    } else streakEl.classList.add('hidden');
+
+    if(!pool.length){
+      list.innerHTML = `<div class="empty-state">
+        <div class="es-icon">📔</div>
+        <div class="es-title">${q?'No results found':'Your story begins here'}</div>
+        <div class="es-sub">${q?'Try a different search':'Tap + to write your first entry'}</div>
+      </div>`;
+      return;
+    }
+
+    const groups = {};
+    pool.forEach(e=>{
+      const d=e.date||today();
+      if(!groups[d]) groups[d]=[];
+      groups[d].push(e);
+    });
+
+    Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(date=>{
+      const groupEl=document.createElement('div');
+      groupEl.className='date-group';
+      let lbl=fmtDate(date);
+      if(date===today()) lbl='Today · '+new Date().toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
+      if(date===yest()) lbl='Yesterday · '+new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
+      groupEl.innerHTML=`<div class="date-label">${lbl}</div>`;
+
+      groups[date].forEach(e=>{
+        const card=document.createElement('div');
+        card.className='diary-card';
+        const moodTag = e.mood ? `<span class="tag mood-${e.mood}">${moodEmoji(e.mood)} ${e.mood}</span>` : '';
+        const wc = e.body ? wordCount(e.body) : 0;
+        card.innerHTML=`
+          <div class="diary-card-head">
+            <div class="diary-card-title">${esc(e.title)||'(Untitled)'}</div>
+            <div class="diary-card-time">${fmtTime(e.createdAt||isoNow())}</div>
+          </div>
+          ${e.body?`<div class="diary-card-body">${esc(e.body)}</div>`:''}
+          <div class="diary-card-tags">
+            ${moodTag}
+            ${wc?`<span class="tag">${wc} words</span>`:''}
+          </div>
+        `;
+        card.onclick=()=>openDiaryModal(e.id);
+        groupEl.appendChild(card);
+      });
+      list.appendChild(groupEl);
+    });
+  }
+
+  function moodEmoji(m){
+    return {happy:'😊',neutral:'😐',sad:'😢',excited:'🤩',angry:'😤'}[m]||'';
+  }
+  function esc(s){ return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):''; }
+
+  /* ================================================
+     DIARY MODAL
+  ================================================ */
+  function openDiaryModal(id=null){
+    dEditId=id; selectedMood='';
+    $$('#moodRow .mood-btn').forEach(b=>b.classList.remove('selected'));
+    $('#enDate').value=today();
+
+    if(id){
+      const e=diary.find(x=>x.id===id);
+      $('#dModalTitle').textContent='Edit Entry';
+      $('#enDate').value=e.date||today();
+      $('#enTitle').value=e.title||'';
+      $('#enBody').value=e.body||'';
+      selectedMood=e.mood||'';
+      if(selectedMood){
+        const mb=$(`#moodRow [data-mood="${selectedMood}"]`);
+        if(mb) mb.classList.add('selected');
+      }
+      $('#deleteDiaryBtn').classList.remove('hidden');
+    } else {
+      $('#dModalTitle').textContent='New Entry';
+      $('#enTitle').value=''; $('#enBody').value='';
+      $('#deleteDiaryBtn').classList.add('hidden');
+    }
+    updateWordCount();
+    $('#modalDiary').style.display='flex';
+    setTimeout(()=>{ if(!id) $('#enTitle').focus(); else $('#enBody').focus(); },100);
+  }
+
+  function closeDiaryModal(){ $('#modalDiary').style.display='none'; }
+
+  function selectMood(btn){
+    $$('#moodRow .mood-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedMood=btn.dataset.mood;
+  }
+
+  function onBodyInput(el){
+    el.style.height='auto';
+    el.style.height=el.scrollHeight+'px';
+    updateWordCount();
+  }
+  function updateWordCount(){
+    const v=$('#enBody').value;
+    $('#wordCount').textContent=v.trim()?wordCount(v)+' words':'0 words';
+  }
+
+  function saveDiary(){
+    const title=$('#enTitle').value.trim();
+    const body=$('#enBody').value.trim();
+    if(!title&&!body) return toast('Entry is empty','error');
+    const now=isoNow();
+    const rec={
+      id:dEditId||uid(),
+      date:$('#enDate').value||today(),
+      title,body,
+      mood:selectedMood,
+      updatedAt:now
+    };
+    if(!dEditId){
+      rec.createdAt=now;
+      diary.push(rec);
+    } else {
+      const i=diary.findIndex(x=>x.id===dEditId);
+      if(i>=0){ rec.createdAt=diary[i].createdAt; diary[i]=rec; }
+    }
+    save(); closeDiaryModal(); toast('Entry saved','success');
+  }
+
+  function deleteDiary(){
+    if(!dEditId) return;
+    showConfirm('Delete Entry?','This entry will be permanently removed.',()=>{
+      diary=diary.filter(x=>x.id!==dEditId);
+      save(); closeDiaryModal(); toast('Entry deleted','error');
+    });
+  }
+
+  function exportDiaryTxt(){
+    const e=diary.find(x=>x.id===dEditId); if(!e) return;
+    const txt=`DATE: ${e.date}\nMOOD: ${e.mood||'—'}\nTITLE: ${e.title||'(Untitled)'}\n${'─'.repeat(40)}\n${e.body||''}\n`;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+    a.download=`${(e.title||'entry').replace(/[^a-z0-9]/gi,'_')}.txt`;
+    a.click(); toast('Exported as TXT','success');
+  }
+
+  function emailDiary(){
+    const e=diary.find(x=>x.id===dEditId);
+    const subj=`Diary: ${e?e.title:'Entry'}`;
+    const body=e?`Date: ${e.date}\nMood: ${e.mood||'—'}\n\n${e.title}\n${'─'.repeat(40)}\n${e.body||''}`: '';
+    window.location.href=`mailto:${EMAIL_DIARY}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    toast('Email draft opened','info');
+  }
+
+  /* ================================================
+     RENDER NOTES
+  ================================================ */
+  function renderNotes(){
+    const list=$('#noteList'); list.innerHTML='';
+    const q=$('#searchInput').value.trim().toLowerCase();
+    let pool=notes.slice().sort((a,b)=>{
+      if(a.pinned&&!b.pinned) return -1;
+      if(!a.pinned&&b.pinned) return 1;
+      return new Date(b.createdAt)-new Date(a.createdAt);
+    });
+    if(q) pool=pool.filter(n=>(n.body||'').toLowerCase().includes(q));
+
+    if(!pool.length){
+      list.innerHTML=`<div class="empty-state">
+        <div class="es-icon">🗒️</div>
+        <div class="es-title">${q?'No results':'Nothing jotted down yet'}</div>
+        <div class="es-sub">Tap + to write a note</div>
+      </div>`;
+      return;
+    }
+    pool.forEach(n=>{
+      const card=document.createElement('div');
+      card.className='note-card';
+      card.style.borderLeftColor=n.color||'var(--border)';
+      card.style.borderLeftWidth='3px';
+      const dt=new Date(n.createdAt);
+      const meta=dt.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' at '+dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+      card.innerHTML=`
+        ${n.pinned?`<div class="note-card-pin">📌</div>`:''}
+        <div class="note-card-meta">
+          <span>${meta}</span>
+          ${n.color?`<span class="note-color" style="background:${n.color}"></span>`:''}
+        </div>
+        <div class="note-card-body">${esc(n.body)}</div>
+      `;
+      card.onclick=()=>openNoteModal(n.id);
+      list.appendChild(card);
+    });
+  }
+
+  /* ================================================
+     NOTE MODAL
+  ================================================ */
+  function openNoteModal(id=null){
+    nEditId=id; selectedColor='#c9a96e';
+    $$('#colorRow .color-dot').forEach(d=>d.classList.remove('sel'));
+    $('#colorRow .c1').classList.add('sel');
+    $('#pinToggle').classList.remove('on');
+    $('#nBody').value='';
+    $('#deleteNoteBtn').classList.add('hidden');
+    updateNoteCount();
+
+    if(id){
+      const n=notes.find(x=>x.id===id);
+      $('#nModalTitle').textContent='Edit Note';
+      $('#nBody').value=n.body||'';
+      selectedColor=n.color||'#c9a96e';
+      if(n.pinned) $('#pinToggle').classList.add('on');
+      $$('#colorRow .color-dot').forEach(d=>{
+        if(d.dataset.color===selectedColor) d.classList.add('sel');
+      });
+      $('#deleteNoteBtn').classList.remove('hidden');
+    } else {
+      $('#nModalTitle').textContent='New Note';
+    }
+    updateNoteCount();
+    $('#modalNote').style.display='flex';
+    setTimeout(()=>$('#nBody').focus(),100);
+  }
+
+  function closeNoteModal(){ $('#modalNote').style.display='none'; }
+
+  function selectColor(dot){
+    $$('#colorRow .color-dot').forEach(d=>d.classList.remove('sel'));
+    dot.classList.add('sel');
+    selectedColor=dot.dataset.color;
+  }
+
+  function onNoteInput(el){
+    el.style.height='auto'; el.style.height=el.scrollHeight+'px';
+    updateNoteCount();
+  }
+  function updateNoteCount(){
+    const v=$('#nBody').value;
+    $('#charCount').textContent=v.length+' chars';
+    $('#noteWordCount').textContent=wordCount(v)+' words';
+  }
+
+  function saveNote(){
+    const body=$('#nBody').value.trim();
+    if(!body) return toast('Note cannot be empty','error');
+    const pinned=$('#pinToggle').classList.contains('on');
+    if(nEditId){
+      const i=notes.findIndex(x=>x.id===nEditId);
+      if(i>=0) notes[i]={...notes[i],body,color:selectedColor,pinned,updatedAt:isoNow()};
+    } else {
+      notes.push({id:uid(),body,color:selectedColor,pinned,createdAt:isoNow()});
+    }
+    save(); closeNoteModal(); toast('Note saved','success');
+  }
+
+  function deleteNote(){
+    if(!nEditId) return;
+    showConfirm('Delete Note?','This note will be permanently removed.',()=>{
+      notes=notes.filter(n=>n.id!==nEditId);
+      save(); closeNoteModal(); toast('Note deleted','error');
+    });
+  }
+
+  function copyNote(){
+    const body=$('#nBody').value.trim();
+    if(!body) return toast('Nothing to copy','error');
+    if(navigator.clipboard) navigator.clipboard.writeText(body).then(()=>toast('Copied!','success'));
+    else toast('Copy not supported','error');
+  }
+
+  function emailNote(){
+    const body=$('#nBody').value.trim();
+    if(!body) return toast('Note is empty','error');
+    window.location.href=`mailto:${EMAIL_NOTES}?subject=${encodeURIComponent('Note')}&body=${encodeURIComponent(body)}`;
+    toast('Email draft opened','info');
+  }
+
+  /* ================================================
+     RENDER BOT
+  ================================================ */
+  function renderBot(){
+    const list=$('#botList'); list.innerHTML='';
+    if(!botHist.length){
+      list.innerHTML=`<div class="empty-state">
+        <div class="es-icon">🤖</div>
+        <div class="es-title">No commands yet</div>
+        <div class="es-sub">Tap + to generate a command</div>
+      </div>`;
+      return;
+    }
+    const groups={};
+    botHist.forEach(i=>{ if(!groups[i.date]) groups[i.date]=[]; groups[i.date].push(i); });
+    Object.keys(groups).sort().forEach(date=>{
+      const items=groups[date];
+      const div=document.createElement('div');
+      div.className='timeline-group';
+      div.innerHTML=`
+        <div class="timeline-group-head" onclick="this.parentElement.classList.toggle('expanded')">
+          <div class="tg-left">
+            <span class="tg-date">📅 ${date}</span>
+            <span class="tg-count">${items.length}</span>
+          </div>
+          <div class="flex gap8">
+            <button class="btn secondary xs" onclick="event.stopPropagation();promptBotDel('${date}')">🗑️</button>
+            <span class="tg-chevron">▾</span>
+          </div>
+        </div>
+        <div class="timeline-items">
+          ${items.map(i=>`
+            <div class="timeline-item">
+              <div class="tl-time">${i.time}</div>
+              <div class="tl-msg">${esc(i.msg)}</div>
+              <div class="tl-actions">
+                <button class="btn ghost" onclick="reuseBot('${i.id}')" title="Reuse">🔄</button>
+                <button class="btn ghost" onclick="copyText('!remind ${i.date} ${i.time} ${esc(i.msg)}')" title="Copy">📋</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  /* ================================================
+     BOT MODAL
+  ================================================ */
+  function openBotModal(){
+    $('#bDate').value=today();
+    $('#bTime').value='10:00';
+    $('#bMsg').value='';
+    $('#botOutput').innerHTML='';
+    $('#botOutput').classList.add('hidden');
+    $('#modalBot').style.display='flex';
+    setTimeout(()=>$('#bMsg').focus(),100);
+  }
+
+  function closeBotModal(){ $('#modalBot').style.display='none'; }
+
+  function setTime(h,m){
+    $('#bTime').value=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  }
+  function addDays(n){
+    const v=$('#bDate').value||today();
+    const d=new Date(v); d.setDate(d.getDate()+n);
+    $('#bDate').value=d.toISOString().slice(0,10);
+  }
+  function resetBot(){
+    $('#bDate').value=today(); $('#bTime').value='10:00'; $('#bMsg').value='';
+    $('#botOutput').innerHTML=''; $('#botOutput').classList.add('hidden');
+  }
+
+  function generateBot(){
+    const d=$('#bDate').value, t=$('#bTime').value, m=$('#bMsg').value.trim();
+    if(!d||!t) return toast('Date and time required','error');
+    const cleanStr=`remind ${d} ${t} ${m}`;
+    const botCmd=`!remind ${d} ${t} ${m}`;
+    const out=$('#botOutput');
+    out.innerHTML='';
+    out.classList.remove('hidden');
+    [botCmd,cleanStr].forEach(txt=>{
+      const row=document.createElement('div');
+      row.className='bot-cmd-row';
+      row.innerHTML=`<div class="cmd-text">${esc(txt)}</div><button class="btn secondary xs" onclick="copyText('${txt.replace(/'/g,"\\'")}')">📋</button>`;
+      out.appendChild(row);
+    });
+    if(!botHist.find(x=>x.date===d&&x.time===t&&x.msg===m)){
+      botHist.push({id:uid(),date:d,time:t,msg:m,clean:cleanStr});
+      save();
+    }
+    toast('Commands generated','success');
+  }
+
+  function reuseBot(id){
+    const i=botHist.find(x=>x.id===id); if(!i) return;
+    $('#bDate').value=i.date; $('#bTime').value=i.time; $('#bMsg').value=i.msg;
+    $('#botOutput').innerHTML=''; $('#botOutput').classList.add('hidden');
+    openBotModal();
+  }
+
+  function promptBotDel(date){
+    botDelDate=date;
+    $('#bdDate').textContent='Schedule for '+date;
+    $('#modalBotDel').style.display='flex';
+  }
+  function closeBotDel(){ $('#modalBotDel').style.display='none'; }
+  function justDelBot(){
+    botHist=botHist.filter(i=>i.date!==botDelDate);
+    save(); closeBotDel(); toast('Deleted','success');
+  }
+  function emailThenDelBot(){
+    const items=botHist.filter(i=>i.date===botDelDate);
+    const body=items.map(i=>i.clean).join('\n');
+    window.location.href=`mailto:${EMAIL_BOT}?subject=${encodeURIComponent('Schedule '+botDelDate)}&body=${encodeURIComponent(body)}`;
+    setTimeout(()=>{ botHist=botHist.filter(i=>i.date!==botDelDate); save(); closeBotDel(); },2000);
+  }
+
+  /* ================================================
+     STATS
+  ================================================ */
+  function renderStats(){
+    const el=$('#statsContent'); el.innerHTML='';
+
+    const totalWords=diary.reduce((s,e)=>s+(e.body?wordCount(e.body):0),0);
+    const avgWords=diary.length?Math.round(totalWords/diary.length):0;
+    const streak=calcStreak();
+    const moods={};
+    diary.forEach(e=>{ if(e.mood){ moods[e.mood]=(moods[e.mood]||0)+1; } });
+    const topMood=Object.entries(moods).sort((a,b)=>b[1]-a[1])[0];
+
+    el.innerHTML=`
+      <div class="stats-strip">
+        <div class="stat-pill"><div class="s-num">${diary.length}</div><div class="s-label">Entries</div></div>
+        <div class="stat-pill"><div class="s-num">${totalWords.toLocaleString()}</div><div class="s-label">Total words</div></div>
+        <div class="stat-pill"><div class="s-num">${avgWords}</div><div class="s-label">Avg words</div></div>
+        <div class="stat-pill"><div class="s-num">${streak}</div><div class="s-label">Day streak</div></div>
+        <div class="stat-pill"><div class="s-num">${notes.length}</div><div class="s-label">Notes</div></div>
+        <div class="stat-pill"><div class="s-num">${botHist.length}</div><div class="s-label">Bot cmds</div></div>
+      </div>
+      ${topMood?`<div class="stat-pill" style="margin-bottom:20px"><div class="s-num">${moodEmoji(topMood[0])}</div><div class="s-label">Dominant mood · ${topMood[0]}</div></div>`:''}
+      <div class="date-label">Recent Activity</div>
+      ${diary.slice().sort((a,b)=>(b.updatedAt||b.createdAt||'').localeCompare(a.updatedAt||a.createdAt||'')).slice(0,5).map(e=>`
+        <div class="diary-card" onclick="switchView('viewDiary');setTimeout(()=>openDiaryModal('${e.id}'),300)">
+          <div class="diary-card-head">
+            <div class="diary-card-title">${esc(e.title)||'(Untitled)'}</div>
+            <div class="diary-card-time">${e.date}</div>
+          </div>
+          ${e.body?`<div class="diary-card-body">${esc(e.body)}</div>`:''}
+        </div>
+      `).join('')}
+    `;
+  }
+
+  /* ================================================
+     CONFIRM MODAL
+  ================================================ */
+  let confirmCb = null;
+  function showConfirm(title,msg,cb){
+    confirmCb=cb;
+    $('#confirmTitle').textContent=title;
+    $('#confirmMsg').textContent=msg;
+    $('#modalConfirm').style.display='flex';
+  }
+  function closeConfirm(){ $('#modalConfirm').style.display='none'; confirmCb=null; }
+  $('#confirmYes').onclick=()=>{ if(confirmCb){ confirmCb(); closeConfirm(); } };
+
+  /* ================================================
+     COPY UTIL
+  ================================================ */
+  function copyText(txt){
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('Copied!','success'));
+    else{
+      const el=document.createElement('textarea');
+      el.value=txt; document.body.appendChild(el); el.select();
+      document.execCommand('copy'); document.body.removeChild(el);
+      toast('Copied!','success');
+    }
+  }
+  window.copyText=copyText;
+
+  /* ================================================
+     BACKDROP CLICK TO CLOSE
+  ================================================ */
+  $$('.backdrop').forEach(b=>{
+    b.addEventListener('click',e=>{ if(e.target===b) b.style.display='none'; });
+  });
+
+  /* ================================================
+     KEYBOARD SHORTCUTS
+  ================================================ */
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape') $$('.backdrop').forEach(b=>b.style.display='none');
+    if((e.metaKey||e.ctrlKey)&&e.key==='s'){
+      e.preventDefault();
+      if($('#modalDiary').style.display==='flex') saveDiary();
+      else if($('#modalNote').style.display==='flex') saveNote();
+    }
+  });
+
+  /* ================================================
+     INIT
+  ================================================ */
+  applyTheme();
+  updateHeader();
+  updateNavCounts();
+  render();
+  setInterval(updateHeader, 60000);
   </script>
 </body>
 </html>
